@@ -37,7 +37,7 @@
   file_json <- rep(NA_character_, n)
 
   cli::cli_progress_bar(
-    "Requesting {.file {result_file}}",
+    sprintf("Requesting %s", result_file),
     total = n
   )
   for (i in seq_len(n)) {
