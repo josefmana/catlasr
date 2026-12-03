@@ -10,8 +10,17 @@ and the import, validation and scoring of experimental data.}
 \description{
 Provides datasets, modelling interfaces, and research utilities for the *Conditioning as a Theory of Learning, Attention, Semantics, and more* (CATLAS) project. Includes summaries of associative learning experiments and effect sizes, tools for constructing and rendering experimental stimuli, tools for preprocessing of experimental data, interfaces for computational learning models (TBA) and utilities for producing reproducible analyses and publication-ready outputs.
 }
+\seealso{
+Useful links:
+\itemize{
+  \item \url{https://github.com/josefmana/catlasr}
+  \item \url{https://josefmana.github.io/catlasr/}
+  \item Report bugs at \url{https://github.com/josefmana/catlasr/issues}
+}
+
+}
 \author{
-\strong{Maintainer}: Josef Mana \email{josef.mana@protonmail.com}
+\strong{Maintainer}: Josef Mana \email{josef.mana@protonmail.com} (\href{https://orcid.org/0000-0002-7817-3978}{ORCID})
 
 }
 \keyword{internal}
