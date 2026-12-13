@@ -47,13 +47,13 @@ rule_texts <- c(
     "have you taken part in an experiment in which you predicted reactions",
     "from foods or medicines?\", their answer to the debriefing question",
     "\"Did you know or guess what this study tested? If so, describe it.\"",
-    "was coded as describing blocking, or the debriefing screen timed out or",
-    "was not reached. An answer describes blocking if it states that learning",
-    "about a cue is reduced when the cue is presented together with a cue",
-    "that already predicts the outcome, or if it names blocking, cue",
-    "competition or learned (in)attention. Answers that describe only the",
-    "surface of the task (predicting side effects, memory, attention or",
-    "learning in general) do not. The answers are coded before any blocking",
+    "was coded as describing blocking, or either answer is missing or the",
+    "debriefing screen was not reached. An answer describes blocking if it",
+    "states that learning about a cue is reduced when the cue is presented",
+    "together with a cue that already predicts the outcome, or if it names",
+    "blocking, cue competition or learned (in)attention. Answers that describe",
+    "only the surface of the task (predicting side effects, memory, attention",
+    "or learning in general) do not. The answers are coded before any blocking",
     "index is computed."
   )
 )
@@ -134,11 +134,15 @@ prov <- build_provenance(
     release = "fba-allergy-online-02",
     commit = "66d81890a25ec42e50eb993889772170a6c0bdf0"
   ),
-  notes = if (test_run) {
-    "Test runs of the experimenter before release; not study data."
-  } else {
-    character()
-  }
+  notes = c(
+    if (test_run) {
+      "Test runs of the experimenter before release; not study data."
+    },
+    paste(
+      "Rule 5 deviates from CATLAS A1: a debriefing that timed out with both",
+      "answers recorded no longer excludes the participant (see NEWS.md)."
+    )
+  )
 )
 
 

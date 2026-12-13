@@ -1,5 +1,16 @@
 # catlasr (development version)
 
+* **Deviation from the registered workflow of `fba-allergy-online-02`.**  
+  In `data-raw/fba-allergy-online-02.R`, rule 5 (`prior_knowledge_reported`)
+  no longer excludes participants whose debriefing timed out, if both answers
+  were recorded; however, it still excludes participants with a missing answer
+  to either question. The time-out was registered as a stand-in for missing
+  answers (CATLAS A1, AP1 rule 5 and the handling of missing data), but as of
+  13th December 2026, the debriefing of eight participants timed out with both
+  answers recorded. The change was decided before any blocking index was
+  computed. The rule description recorded in the provenance is amended
+  accordingly, so it no longer matches the registered text of rule 5 exactly.
+
 * **Data scripts.**  
   - `data-raw/fba-emails.R` replaces the per-study e-mail exports
     (`fba-allergy-online-01-emails.R`, `fba-allergy-online-02-emails.R`). The
