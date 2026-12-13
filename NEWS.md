@@ -1,5 +1,11 @@
 # catlasr (development version)
 
+* **Data scripts.**  
+  `data-raw/fba-emails.R` replaces the per-study e-mail exports
+  (`fba-allergy-online-01-emails.R`, `fba-allergy-online-02-emails.R`). The
+  exported files are unchanged. It does not affect the registered analysis of
+  `fba-allergy-online-02`.
+
 # catlasr 0.0.1
 
 First pre-release, tagged `v0.0.1` before data collection of
