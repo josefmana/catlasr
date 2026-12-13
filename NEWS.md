@@ -1,10 +1,16 @@
 # catlasr (development version)
 
 * **Data scripts.**  
-  `data-raw/fba-emails.R` replaces the per-study e-mail exports
-  (`fba-allergy-online-01-emails.R`, `fba-allergy-online-02-emails.R`). The
-  exported files are unchanged. It does not affect the registered analysis of
-  `fba-allergy-online-02`.
+  - `data-raw/fba-emails.R` replaces the per-study e-mail exports
+    (`fba-allergy-online-01-emails.R`, `fba-allergy-online-02-emails.R`). The
+    exported files are unchanged. It does not affect the registered analysis of
+    `fba-allergy-online-02`.
+  - `data-raw/fba-allergy-online-02.R` saves its four bundles as
+    `data-<set>.rds` in the study folder of the private folder
+    (`data-imported.rds`, `data-full.rds`, `data-learned.rds`,
+    `data-naive.rds`). The bundles are unchanged, except that the collection
+    period in their provenance ignores the first record, made before the study
+    link was circulated.
 
 # catlasr 0.0.1
 

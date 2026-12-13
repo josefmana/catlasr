@@ -1,25 +1,3 @@
-# fba-allergy-online-02.R
-#
-# Import `fba-allergy-online-02` from JATOS, apply the registered exclusion
-# rules (CATLAS appendix A1, AP1) in their registered order, save the four
-# analysis bundles to the study folder in the private folder and, for the study
-# proper, the anonymised Full sample, with the remaining rules deferred, as the
-# package data set `fba_allergy_online_02`.
-#
-# The script never peeks at the test stage data: blocking indices are computed
-# in the CATLAS analysis notebooks only, after the import is complete.
-#
-# Can run repeatedly as data arrive. The participant ID key and the debriefing
-# coding file in the study folder grow with every run, so earlier IDs and
-# codes stay as they were. The run stops at rule 5 until every free-text answer
-# in the coding file is coded for experiment purpose guessing.
-#
-# Requires the JATOS token in `mindprobe_catlas_token` and the private folder
-# in `CATLAS_PRIVATE_DIR` (both in `.Renviron`, accessed via
-# `usethis::edit_r_environ()`).
-#
-# E-mail addresses are exported separately by `fba-allergy-online-02-emails.R`.
-
 library(catlasr)
 library(dplyr)
 library(tidyr)
@@ -28,23 +6,19 @@ library(purrr)
 
 # ---- Settings ----------------------------------------------------------------
 
-# Test runs read the test batch, keep every private file in the study folder
-# `fba-allergy-online-02-test/` and never write the package data set. Set to
-# FALSE once the study batches are live.
-test_run <- TRUE
-
-# The study folder within the private folder
-run <- if (test_run) "fba-allergy-online-02-test" else "fba-allergy-online-02"
-jatos_url <- "https://jatos.mindprobe.eu"
+# Test runs read the test batch (author's data only), keep every private file
+# in the study folder `fba-allergy-online-02-test/` and never write the package
+# data set. Set to FALSE once the study batches are live.
+test_run <- FALSE
 study_id <- "fba-allergy-online-02"
-batch_ids <- if (test_run) {
-  33692L # Test runs of the experimenter
-} else {
-  integer() # The LABELS batch(es), added at release
-}
+jatos_url <- "https://jatos.mindprobe.eu"
+
+study_folder <- paste0(study_id, if(test_run) "-test")
+batch_ids <- if(test_run) 34728L else 34730L
 
 # The registered exclusion rules, verbatim as in CATLAS A1 (AP1), in the order
 # they are applied. The learning rule is completed from the design below.
+# Rule 5 deviates from the registered text (see `NEWS.md`).
 rule_texts <- c(
   declined_consent = paste(
     "The participant declined on the informed-consent screen. Declining ends",
@@ -101,11 +75,13 @@ results <- parse_jatos_results(jatos_data)
 
 # ---- 2. Random participant IDs -----------------------------------------------
 
-# Before anything else, the JATOS study result IDs give way to random IDs kept
-# in a private key; nothing below sees a JATOS identifier.
+# Before further processing, the JATOS study result IDs are swapped for random
+# IDs, with the mapping between these two kept in a private key. This step is
+# undertaken to ensure privacy of the participants. Consequently, only the new
+# random IDs are used herein, without any reference to JATOS identifiers.
 results$id <- update_id_key(
   ids = results$id_sr,
-  file = file.path(run, "id-key.rds")
+  file = file.path(study_folder, "id-key.rds")
 )
 
 jspsych <-
@@ -142,7 +118,9 @@ prov <- build_provenance(
   ),
   collected_between = c(
     first = as.Date(
-      min(results$start_date_sr, na.rm = TRUE),
+      # NOTE: the first record was taken before the experiment was circulated
+      # among the sample, most likely by a bot, so it is dropped here.
+      min(results$start_date_sr[-1L], na.rm = TRUE),
       tz = "Europe/Prague"
     ),
     last = as.Date(
@@ -154,7 +132,7 @@ prov <- build_provenance(
   experiment_build = list(
     repo = "josefmana/catlaslab",
     release = "fba-allergy-online-02",
-    commit = NA_character_ # The release commit, once tagged
+    commit = "66d81890a25ec42e50eb993889772170a6c0bdf0"
   ),
   notes = if (test_run) {
     "Test runs of the experimenter before release; not study data."
@@ -168,8 +146,7 @@ prov <- build_provenance(
 
 # The debriefing contains: the yes/no answer to question (a), whether the screen
 # timed out, and the free text of question (b), which goes to the coding file
-# only (section 7). Taken from the debriefing records alone, since experiment
-# trials carry a `timed_out` column too. The optional comment is not imported.
+# only (section 7). The optional comment is not imported.
 debrief <-
   jspsych |>
   filter(trial_type == "debrief") |>
@@ -190,6 +167,9 @@ meta_cols <- c(
   "os",
   "vsync_rate"
 )
+
+
+## ---- 4.1 Metadata -----------------------------------------------------------
 
 meta <-
   results |>
@@ -213,10 +193,14 @@ meta <-
     by = "id"
   ) |>
   left_join(
-    select(debrief, id, prior_knowledge, debrief_timed_out),
+    debrief |>
+      select(id, prior_knowledge, debrief_timed_out),
     by = "id"
   ) |>
   mutate(age = as.numeric(age))
+
+
+## ---- 4.2 Stimuli ------------------------------------------------------------
 
 cue_labels <- c(LETTERS, "alpha", "beta")
 outcome_labels <- paste0("o", 1:4)
@@ -243,10 +227,16 @@ stimuli <-
       \(x) sub("_.*$", "", x),
       .names = "{.col}_context"
     ),
-    across(all_of(outcome_labels), \(x) sub("^.*_", "", x))
+    across(
+      all_of(outcome_labels),
+      \(x) sub("^.*_", "", x)
+    )
   )
 
 cues_map <- fba_cues_map(prov$design)
+
+
+## ---- 4.3 Trials -------------------------------------------------------------
 
 trial_cols <- c(
   "stage",
@@ -272,7 +262,12 @@ trials <-
     cues_map,
     by = c("cues" = "label")
   ) |>
-  relocate(cue1, cue2, cues_reversed, .after = type) |>
+  relocate(
+    cue1,
+    cue2,
+    cues_reversed,
+    .after = type
+  ) |>
   select(-cues)
 
 if (anyNA(trials$cue1)) {
@@ -282,8 +277,8 @@ if (anyNA(trials$cue1)) {
 
 # ---- 5. Build ----------------------------------------------------------------
 
-# Warnings here are expected: they name the records without data and the runs
-# that stopped early, which the rules below exclude.
+# NOTE: at this stage, warnings are expected. They name the records without data
+# and the runs that stopped early, which are excluded by the rules below.
 fba <- fba_imported <- build_fba_rawdata(
   meta = meta,
   stimuli = stimuli,
@@ -305,10 +300,10 @@ present <- function(ids, x) {
 }
 
 
-# ---- 6. Rules 1 to 3 (structural) --------------------------------------------
+# ---- 6. Exclusion rules 1 to 3 (structural) ----------------------------------
 
-# Rule 1: declining consent aborts the JATOS run, which deletes its data, so
-# the decline is read from the study state
+# Rule 1: declining consent aborts the JATOS run, which deletes its data,
+# leaving an ABORTED study state
 fba <- record_exclusion(
   fba,
   rule = "declined_consent",
@@ -325,16 +320,13 @@ fba <- record_exclusion(
 )
 
 # Rule 3
-n_types <- provenance(fba)$trial_types
+n_trial_types <- provenance(fba)$trial_types
 test_counts <-
   extract_meta(fba) |>
   select(id) |>
   left_join(
     extract_trials(fba) |>
-      summarise(
-        n = sum(stage == "test"),
-        .by = id
-      ),
+      summarise(n = sum(stage == "test"), .by = id),
     by = "id"
   ) |>
   mutate(n = coalesce(n, 0L))
@@ -342,14 +334,14 @@ test_counts <-
 fba <- record_exclusion(
   fba,
   rule = "incomplete_run",
-  description = sprintf(rule_texts[["incomplete_run"]], n_types),
-  ids = test_counts$id[test_counts$n < n_types]
+  description = sprintf(rule_texts[["incomplete_run"]], n_trial_types),
+  ids = test_counts$id[test_counts$n < n_trial_types]
 )
 
 fba <- fba_full <- rebuild(fba)
 
 
-# ---- 7. Rule 4 (learning) ----------------------------------------------------
+# ---- 7. Exclusion rule 4 (learning) ------------------------------------------
 
 learning_scores <- score_learning(fba)
 learning_tests <- test_learning(learning_scores, alpha = learning_alpha)
@@ -375,13 +367,14 @@ fba <- record_exclusion(
 fba <- fba_learned <- rebuild(fba)
 
 
-# ---- 8. Rule 5 (prior knowledge), coded blind to the test data ---------------
+# ---- 8. Exclusion rule 5 (design knowledge) ----------------------------------
 
-# Every participant of the Learned set gets a row in the coding file, those
-# who never reached the debriefing too (with no answer, coded FALSE in advance).
-# The run stops at `read_debrief_coding()` until every answer is coded.
+# Every participant of the Learned data set is assigned a row in the coding
+# file, including those who never reached the debriefing (with no answer, they
+# are coded FALSE in advance). The run stops at `read_debrief_coding()` until
+# every answer is coded.
 learned_ids <- extract_meta(fba)$id
-coding_file <- file.path(run, "debrief-coding.csv")
+coding_file <- file.path(study_folder, "debrief-coding.csv")
 
 write_debrief_coding(
   debrief = tibble::tibble(id = learned_ids) |>
@@ -403,7 +396,7 @@ meta_learned <- extract_meta(fba)
 not_naive <- meta_learned$id[
   meta_learned$prior_knowledge %in% TRUE |
     meta_learned$id %in% coded_not_naive |
-    meta_learned$debrief_timed_out %in% TRUE |
+    is.na(meta_learned$prior_knowledge) |
     is.na(meta_learned$debrief_timed_out)
 ]
 
@@ -432,7 +425,7 @@ bundles <- list(
 for (set in names(bundles)) {
   write_private_rds(
     bundles[[set]],
-    file = file.path(run, paste0(set, ".rds")),
+    file = file.path(study_folder, paste0("data-", set, ".rds")),
     overwrite = TRUE
   )
 }
@@ -440,10 +433,10 @@ for (set in names(bundles)) {
 
 # ---- 10. Shared data set -----------------------------------------------------
 
-# The shared data set is the Full sample, for which only the structural
-# exclusion rules 1 to 3 are applied, since they only remove runs without any
-# usable data. Rules 4 and 5 are recorded as deferred exclusions, each with the
-# analysis set it leads to, so that users can choose the set themselves.
+# The shared data set contains the Full sample, for which only the structural
+# exclusion rules 1 to 3 are applied, because they only remove runs without any
+# usable data. Rules 4 and 5 are recorded as deferred exclusions, each naming
+# the analysis set it leads to, so that users can choose the set themselves.
 shared_meta_cols <- c(
   "id",
   "batch_id",
@@ -475,13 +468,14 @@ shared_trial_cols <- c(
   "timed_out"
 )
 
-# The analysis set each deferred rule leads to
+# The analysis set each deferred rule produces
 deferred_sets <- c(
   learning_not_reliably_above_chance = "learned",
   prior_knowledge_reported = "naive"
 )
 
 rules_applied <- map_chr(provenance(fba_full)$exclusions, "rule")
+
 deferred <- keep(
   provenance(fba_naive)$exclusions,
   \(e) !e$rule %in% rules_applied
