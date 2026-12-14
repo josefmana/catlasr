@@ -185,6 +185,61 @@
 }
 
 
+#' Validate the participants named by deferred exclusion rules
+#'
+#' A deferred rule has not been applied yet, so every participant it lists
+#' must still be in the bundle, its count `n` must match them, and no
+#' participant may be named by more than one deferred rule. Applying the rules
+#' in their order then removes only and exactly the participants each rule
+#' contains.
+#'
+#' @inheritParams .validate_components
+#'
+#' @returns `x` invisibly on success, otherwise an informative error.
+#'
+#' @noRd
+.validate_deferred_ids <- function(x, call = rlang::caller_env()) {
+  deferred <- provenance(x)$deferred_exclusions
+  if (length(deferred) == 0L) {
+    return(invisible(x))
+  }
+
+  meta_ids <- as.character(x$meta$id)
+
+  for (e in deferred) {
+    absent <- setdiff(e$ids, meta_ids)
+    if (length(absent) > 0L) {
+      cli::cli_abort(c(
+        paste(
+          "Deferred rule {.val {e$rule}} contains {length(absent)}",
+          "participant{?s} who {?is/are} not present in `meta`."
+        ),
+        "x" = "Absent: {.val {absent}}.",
+        "i" = "A deferred rule must only name participants it can remove."
+      ), call = call)
+    }
+
+    if (e$n != length(unique(e$ids))) {
+      cli::cli_abort(c(
+              "Deferred rule {.val {e$rule}} miscounts its participants.",
+        "x" = "`n` is {e$n}, but the rule lists {length(unique(e$ids))}."
+      ), call = call)
+    }
+  }
+
+  ids <- unlist(lapply(deferred, \(e) unique(e$ids)))
+  repeated <- unique(ids[duplicated(ids)])
+  if (length(repeated) > 0L) {
+    cli::cli_abort(c(
+            "A participant can be present in one deferred rule only.",
+      "x" = "Present in more than one rule: {.val {repeated}}."
+    ), call = call)
+  }
+
+  invisible(x)
+}
+
+
 #' Validate the metadata columns a data collection platform contributes
 #'
 #' @inheritParams .validate_components
@@ -444,6 +499,7 @@ validate_catlas_rawdata <- function(x, call = rlang::caller_env()) {
   .validate_components(x, call = call)
   .validate_component_cols(x, call = call)
   .validate_id_alignment(x, call = call)
+  .validate_deferred_ids(x, call = call)
 
   # Checks that hold for any CATLAS bundle, no matter the experimental paradigm
   .validate_anonymity(x, call = call)

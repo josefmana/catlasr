@@ -23,6 +23,29 @@ An object of class \code{"catlas_provenance"}.
 \description{
 Extract the provenance record of a CATLAS object
 }
+\details{
+\subsection{Fields beyond those of \code{\link[=build_provenance]{build_provenance()}}}{
+\itemize{
+\item \code{exclusions}: the exclusion rules applied, in the order applied, each a
+record made by \code{\link[=record_exclusion]{record_exclusion()}} (containing \code{rule}, \code{description},
+\code{ids}, \code{n}, \code{applied_at}).
+\item \code{analysis_set} (optional): the analysis set of the bundle, e.g. \code{"full"}.
+\item \code{primary_set} (optional): the registered primary analysis set of the
+study, e.g. \code{"naive"}.
+\item \code{deferred_exclusions} (optional): the exclusion rules recorded but not
+applied, in the order they are to be applied, with each containing an
+exclusion record plus \code{set}, i.e., the analysis set applying it will lead
+to. A shared data set carries these exclusions, so that every analysis set
+can be selected from it.
+}
+
+The optional fields are validated with the bundle: records must be complete,
+exclusion rules and analysis sets unique, no rule both applied and deferred,
+an \code{analysis_set} given whenever rules are deferred, the primary set among
+the analysis sets on offer, and every participant named by a deferred rule
+still in the bundle, counted correctly and named by one rule only.
+}
+}
 \seealso{
 \code{\link[=build_provenance]{build_provenance()}}
 }

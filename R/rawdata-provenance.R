@@ -537,6 +537,134 @@ validate_catlas_provenance <- function(x, call = rlang::caller_env()) {
     cli::cli_abort("`experiment_build` must carry a release tag or a commit.", call = call)
   }
 
+  # --- analysis sets ----------------------------------------------------------
+  .validate_analysis_set_fields(x, call = call)
+
+  invisible(x)
+}
+
+
+#' Validate the analysis-set fields of a `catlas_provenance` record
+#'
+#' A shared data set contains records of the exclusion rules applied
+#' (`exclusions`) as well as its analysis set (`analysis_set`), the registered
+#' primary analysis set of its study (`primary_set`) and the exclusion rules
+#' recorded but not applied (`deferred_exclusions`), each naming the analysis
+#' set it leads to (`set`). Every one of these fields is optional, however, if a
+#' field is present, it must be well formed.
+#'
+#' @inheritParams validate_catlas_provenance
+#'
+#' @returns `x` invisibly on success, otherwise an informative error.
+#'
+#' @noRd
+.validate_analysis_set_fields <- function(x, call = rlang::caller_env()) {
+  is_name <- function(v) is.character(v) && !.is_blank(v)
+
+  for (field in c("analysis_set", "primary_set")) {
+    value <- x[[field]]
+    if (!is.null(value) && !is_name(value)) {
+      cli::cli_abort(c(
+              "`{field}` must be a single non-empty string.",
+        "x" = "Received {.cls {class(value)}} of length {length(value)}."
+      ), call = call)
+    }
+  }
+
+  deferred <- x[["deferred_exclusions"]]
+  if (is.null(deferred)) {
+    return(invisible(x))
+  }
+
+  if (!is.list(deferred) || length(deferred) == 0L) {
+    cli::cli_abort(c(
+            "`deferred_exclusions` must be a non-empty list of records.",
+      "i" = "If there is no deferred exclusion rule, drop the field."
+    ), call = call)
+  }
+
+  fields <- c("rule", "description", "ids", "n", "applied_at", "set")
+  for (i in seq_along(deferred)) {
+    e <- deferred[[i]]
+
+    missing_fields <- if (is.list(e)) {
+      setdiff(fields, names(e))
+    } else {
+      fields
+    }
+    if (length(missing_fields) > 0L) {
+      cli::cli_abort(c(
+              "Deferred exclusion record {i} is incomplete.",
+        "x" = "Missing: {.val {missing_fields}}."
+      ), call = call)
+    }
+
+    malformed <- c(
+      rule = !is_name(e$rule),
+      description = !is_name(e$description),
+      ids = !is.character(e$ids) || anyNA(e$ids),
+      n = !is.numeric(e$n) || length(e$n) != 1L || is.na(e$n) || e$n < 0,
+      applied_at = !inherits(e$applied_at, "POSIXct") ||
+        length(e$applied_at) != 1L,
+      set = !is_name(e$set)
+    )
+    if (any(malformed)) {
+      cli::cli_abort(c(
+        paste(
+          "Deferred exclusion record {i} has {sum(malformed)} malformed",
+          "field{?s}."
+        ),
+        "x" = "Malformed: {.val {names(malformed)[malformed]}}."
+      ), call = call)
+    }
+  }
+
+  rules <- vapply(deferred, \(e) e$rule, character(1L))
+  sets <- vapply(deferred, \(e) e$set, character(1L))
+  applied <- vapply(x$exclusions, \(e) e$rule, character(1L))
+
+  if (anyDuplicated(rules) > 0L || anyDuplicated(sets) > 0L) {
+    cli::cli_abort(c(
+            "Deferred exclusion rules and their sets must be unique.",
+      "x" = "Rules: {.val {rules}}.",
+      "x" = "Sets: {.val {sets}}."
+    ), call = call)
+  }
+
+  both <- intersect(rules, applied)
+  if (length(both) > 0L) {
+    cli::cli_abort(c(
+            "A rule cannot be both applied and deferred.",
+      "x" = "{length(both)} rule{?s} listed as both: {.val {both}}."
+    ), call = call)
+  }
+
+  if (is.null(x[["analysis_set"]])) {
+    cli::cli_abort(c(
+            "A record with deferred exclusions must name its `analysis_set`.",
+      "i" = "E.g. {.val full}, a data set with the structural rules applied."
+    ), call = call)
+  }
+
+  current <- x[["analysis_set"]]
+  if (current %in% sets) {
+    cli::cli_abort(c(
+            "`analysis_set` cannot be among the sets a deferred rule leads to.",
+      "x" = "Analysis set {.val {current}}.",
+      "x" = "Deferred sets: {.val {sets}}."
+    ), call = call)
+  }
+
+  primary <- x[["primary_set"]]
+  on_offer <- c(current, sets)
+  if (!is.null(primary) && !primary %in% on_offer) {
+    cli::cli_abort(c(
+            "`primary_set` must be among the sets the record offers.",
+      "x" = "Primary set {.val {primary}}.",
+      "x" = "Sets on offer: {.val {on_offer}}."
+    ), call = call)
+  }
+
   invisible(x)
 }
 
@@ -547,6 +675,27 @@ validate_catlas_provenance <- function(x, call = rlang::caller_env()) {
 #' @param ... Currently unused.
 #'
 #' @returns An object of class `"catlas_provenance"`.
+#'
+#' @details
+#' ## Fields beyond those of [build_provenance()]
+#'
+#' * `exclusions`: the exclusion rules applied, in the order applied, each a
+#'   record made by [record_exclusion()] (containing `rule`, `description`,
+#'   `ids`, `n`, `applied_at`).
+#' * `analysis_set` (optional): the analysis set of the bundle, e.g. `"full"`.
+#' * `primary_set` (optional): the registered primary analysis set of the
+#'   study, e.g. `"naive"`.
+#' * `deferred_exclusions` (optional): the exclusion rules recorded but not
+#'   applied, in the order they are to be applied, with each containing an
+#'   exclusion record plus `set`, i.e., the analysis set applying it will lead
+#'   to. A shared data set carries these exclusions, so that every analysis set
+#'   can be selected from it.
+#'
+#' The optional fields are validated with the bundle: records must be complete,
+#' exclusion rules and analysis sets unique, no rule both applied and deferred,
+#' an `analysis_set` given whenever rules are deferred, the primary set among
+#' the analysis sets on offer, and every participant named by a deferred rule
+#' still in the bundle, counted correctly and named by one rule only.
 #'
 #' @seealso [build_provenance()]
 #'

@@ -23,6 +23,17 @@
     period in their provenance ignores the first record, made before the study
     link was circulated.
 
+* **Provenance.**  
+  The provenance validator, run by `build_fba_rawdata()` and
+  `validate_fba_rawdata()`, now also checks the fields of a shared data set:
+  `analysis_set`, `primary_set` and `deferred_exclusions` (complete records,
+  unique exclusion rules and analysis sets, deferred participants present in the
+  bundle, counted correctly and named by one rule only). The fields are
+  documented under `provenance()`. Bundles without these fields, among them
+  every private bundle of `fba-allergy-online-01` and `fba-allergy-online-02`,
+  are validated as before. The change thus does not affect the registered
+  analysis.
+
 # catlasr 0.0.1
 
 First pre-release, tagged `v0.0.1` before data collection of
