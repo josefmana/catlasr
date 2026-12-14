@@ -26,6 +26,48 @@
   "synthetic" # For simulated data
 )
 
+#' Test whether a value is a single non-empty string
+#'
+#' @param x A value.
+#'
+#' @returns `TRUE` for a character(1) that is neither `NA` nor empty.
+#'
+#' @noRd
+.is_label <- function(x) {
+  is.character(x) && !.is_blank(x)
+}
+
+
+#' Is a field effectively absent?
+#'
+#' `NULL`, `NA`, `""` and anything that is not a single value all mean "this
+#' field was not filled in".
+#'
+#' @param x A provenance field.
+#'
+#' @returns `TRUE` when the field carries no usable value.
+#'
+#' @noRd
+.is_blank <- function(x) {
+  is.null(x) || length(x) != 1L || is.na(x) || !nzchar(as.character(x))
+}
+
+
+#' First non-blank candidate, or a fallback
+#'
+#' @param ... Candidates, tried in order.
+#' @param fallback Character(1) returned when every candidate is blank.
+#'
+#' @returns Character(1).
+#'
+#' @noRd
+.first_present <- function(..., fallback = "unknown") {
+  for (v in list(...)) {
+    if (!.is_blank(v)) return(as.character(v))
+  }
+  fallback
+}
+
 
 #' Resolve and parse a CATLAS study identifier
 #'
@@ -105,37 +147,6 @@
     mode   = mode,
     wave   = as.integer(parts[5L])
   )
-}
-
-
-#' Is a field effectively absent?
-#'
-#' `NULL`, `NA`, `""` and anything that is not a single value all mean "this
-#' field was not filled in".
-#'
-#' @param x A provenance field.
-#'
-#' @returns `TRUE` when the field carries no usable value.
-#'
-#' @noRd
-.is_blank <- function(x) {
-  is.null(x) || length(x) != 1L || is.na(x) || !nzchar(as.character(x))
-}
-
-
-#' First non-blank candidate, or a fallback
-#'
-#' @param ... Candidates, tried in order.
-#' @param fallback Character(1) returned when every candidate is blank.
-#'
-#' @returns Character(1).
-#'
-#' @noRd
-.first_present <- function(..., fallback = "unknown") {
-  for (v in list(...)) {
-    if (!.is_blank(v)) return(as.character(v))
-  }
-  fallback
 }
 
 
@@ -559,11 +570,9 @@ validate_catlas_provenance <- function(x, call = rlang::caller_env()) {
 #'
 #' @noRd
 .validate_analysis_set_fields <- function(x, call = rlang::caller_env()) {
-  is_name <- function(v) is.character(v) && !.is_blank(v)
-
   for (field in c("analysis_set", "primary_set")) {
     value <- x[[field]]
-    if (!is.null(value) && !is_name(value)) {
+    if (!is.null(value) && !.is_label(value)) {
       cli::cli_abort(c(
               "`{field}` must be a single non-empty string.",
         "x" = "Received {.cls {class(value)}} of length {length(value)}."
@@ -600,13 +609,13 @@ validate_catlas_provenance <- function(x, call = rlang::caller_env()) {
     }
 
     malformed <- c(
-      rule = !is_name(e$rule),
-      description = !is_name(e$description),
+      rule = !.is_label(e$rule),
+      description = !.is_label(e$description),
       ids = !is.character(e$ids) || anyNA(e$ids),
       n = !is.numeric(e$n) || length(e$n) != 1L || is.na(e$n) || e$n < 0,
       applied_at = !inherits(e$applied_at, "POSIXct") ||
         length(e$applied_at) != 1L,
-      set = !is_name(e$set)
+      set = !.is_label(e$set)
     )
     if (any(malformed)) {
       cli::cli_abort(c(

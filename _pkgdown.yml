@@ -35,6 +35,12 @@ reference:
       - format.catlas_provenance
       - print.catlas_provenance
 
+  - title: Analysis sets
+    desc: >
+      Share a bundle together with the analysis sets it offers.
+    contents:
+      - share_analysis_sets
+
   - title: Personal data
     desc: >
       Keep personal data in a private folder outside every repository, replace

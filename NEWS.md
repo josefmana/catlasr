@@ -34,6 +34,13 @@
   are validated as before. The change thus does not affect the registered
   analysis.
 
+* **Analysis sets.**  
+  `share_analysis_sets()` prepares a bundle for sharing. It records in the
+  provenance of the bundle which analysis set it contains, the registered
+  primary analysis set of its study and, as deferred exclusions copied verbatim
+  from nested bundles of the same import, the rules leading to each more
+  restricted analysis set. A new function, so no existing output changes.
+
 # catlasr 0.0.1
 
 First pre-release, tagged `v0.0.1` before data collection of
