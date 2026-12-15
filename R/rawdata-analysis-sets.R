@@ -103,13 +103,48 @@
 }
 
 
+#' Describe the analysis sets a shared bundle offers
+#'
+#' @param x A `catlas_rawdata` object with deferred exclusions.
+#'
+#' @returns A named character vector of `cli` bullets, one per analysis set,
+#'   with its participant count and the rule leading to it.
+#'
+#' @noRd
+.sets_on_offer <- function(x) {
+  prov <- provenance(x)
+  deferred_exclusions <- prov[["deferred_exclusions"]]
+  primary_set <- prov[["primary_set"]]
+  n <- nrow(x$meta)
+
+  tag <- function(s) if (identical(s, primary_set)) " (primary)" else ""
+
+  lines <- cli::format_inline(
+    "{.val {prov$analysis_set}}{tag(prov$analysis_set)}: as shared,",
+    " {n} participant{?s}."
+  )
+  for (e in deferred_exclusions) {
+    n <- n - e$n
+    lines <- c(lines, cli::format_inline(
+      "{.val {e$set}}{tag(e$set)}: after {.val {e$rule}},",
+      " {n} participant{?s}."
+    ))
+  }
+
+  c(
+    "i" = "Analysis sets on offer:",
+    rlang::set_names(lines, rep("*", length(lines)))
+  )
+}
+
+
 #' Prepare a raw-data bundle for sharing, with its component analysis sets
 #'
 #' Records in the provenance of `x` the analysis set `x` contains, the
 #' registered primary analysis set of its study and, as deferred exclusions, the
 #' exclusion rules leading from `x` to each more restricted analysis set given
 #' in `...`. Users of the shared bundle then choose an analysis set with
-#' `select_analysis_set()`, which applies the deferred rules exactly as they
+#' [select_analysis_set()], which applies the deferred rules exactly as they
 #' were applied at import.
 #'
 #' @param x A `catlas_rawdata` object: the bundle to share, e.g. the Full
@@ -143,7 +178,7 @@
 #' bundle therefore leads to the same exclusion records as the bundle it was
 #' built from.
 #'
-#' @seealso [provenance()], [record_exclusion()]
+#' @seealso [select_analysis_set()], [provenance()], [record_exclusion()]
 #'
 #' @export
 share_analysis_sets <- function(x, ..., analysis_set, primary_set) {
@@ -231,6 +266,130 @@ share_analysis_sets <- function(x, ..., analysis_set, primary_set) {
       )
     } else {
       c("i" = "No analysis set deferred.")
+    }
+  ))
+
+  x
+}
+
+
+#' Select an analysis set out of a shared raw-data bundle
+#'
+#' A shared bundle comprises its least restricted analysis set, e.g. the Full
+#' sample, and records the exclusion rules leading to the other, more
+#' restricted, analysis sets as deferred exclusions (see
+#' [share_analysis_sets()]). This function applies the deferred rules, in their
+#' order, up to the one leading to the selected `set`, drops the rules beyond it
+#' and records `set` as the analysis set of the result.
+#'
+#' @param x A `catlas_rawdata` object with deferred exclusions, e.g. a data
+#'   set shipped with the package.
+#' @param set Character(1). The analysis set to select. There is no default.
+#'   Called without `set`, the function lists the analysis sets that are on
+#'   offer.
+#'
+#' @returns `x` reduced to the selected `set` and validated. The rules applied
+#'   are appended to `provenance(x)$exclusions` exactly as they were recorded at
+#'   import, `analysis_set` names `set` and all deferred exclusions are dropped.
+#'
+#' @details
+#' Selecting the analysis set the bundle currently holds (i.e., its
+#' `analysis_set`) drops its deferred rules without applying any of them. A
+#' bundle without deferred exclusions is returned unchanged if the selected
+#' `set` is the analysis set it is labelled with; any other `set` aborts, as the
+#' participants of a less restricted set cannot be restored in such a situation.
+#'
+#' @seealso [share_analysis_sets()], [provenance()]
+#'
+#' @examplesIf exists("fba_allergy_online_02")
+#' naive <- select_analysis_set(fba_allergy_online_02, "naive")
+#' provenance(naive)
+#'
+#' @export
+select_analysis_set <- function(x, set) {
+  if (!is_catlas_rawdata(x)) {
+    cli::cli_abort("`x` must be a {.cls catlas_rawdata} object.")
+  }
+
+  prov <- provenance(x)
+  current_set <- prov[["analysis_set"]]
+  deferred_exclusions <- prov[["deferred_exclusions"]]
+  on_offer <- c(
+    current_set,
+    vapply(deferred_exclusions, \(e) e$set, character(1L))
+  )
+
+  if (missing(set)) {
+    cli::cli_abort(c(
+      "Choose an analysis set with `set`.",
+      .sets_on_offer(x)
+    ))
+  }
+  if (!.is_label(set)) {
+    cli::cli_abort("`set` must be a single non-empty string.")
+  }
+
+  if (length(deferred_exclusions) == 0L) {
+    if (identical(current_set, set)) {
+      cli::cli_inform(c(
+        "i" = "The bundle already holds the {.val {set}} set; nothing applied."
+      ))
+      return(x)
+    }
+    cli::cli_abort(c(
+            "The bundle offers no analysis set to select.",
+      "x" = if (is.null(current_set)) {
+        "It holds an unlabelled analysis set and no deferred exclusions."
+      } else {
+        "It holds the {.val {current_set}} set and no deferred exclusions."
+      },
+      "i" = "Participants excluded from a bundle cannot be restored."
+    ))
+  }
+
+  if (!set %in% on_offer) {
+    cli::cli_abort(c(
+      "The bundle does not offer the {.val {set}} set.",
+      .sets_on_offer(x)
+    ))
+  }
+
+  k <- match(set, on_offer) - 1L
+  x$provenance$deferred_exclusions <- NULL
+  for (e in deferred_exclusions[seq_len(k)]) {
+    x <- record_exclusion(
+      x,
+      rule = e$rule,
+      description = e$description,
+      ids = e$ids
+    )
+    last <- length(x$provenance$exclusions)
+    x$provenance$exclusions[[last]]$applied_at <- e$applied_at
+  }
+  x$provenance$analysis_set <- set
+  x <- .validate_rawdata_by_class(x)
+
+  applied <- vapply(deferred_exclusions[seq_len(k)], \(e) {
+    cli::format_inline(
+      "Applied {.val {e$rule}}: {e$n} participant{?s} excluded."
+    )
+  }, character(1L))
+
+  beyond <- deferred_exclusions[seq_along(deferred_exclusions) > k]
+  dropped <- vapply(beyond, \(e) e$rule, character(1L))
+  primary <- prov[["primary_set"]]
+
+  cli::cli_inform(c(
+    "v" = paste(
+      "Selected the {.val {set}} set of {.val {prov$study}}:",
+      "{nrow(x$meta)} participant{?s}."
+    ),
+    rlang::set_names(applied, rep("*", length(applied))),
+    if (length(dropped) > 0L) {
+      c("i" = "Deferred rules not applied, now dropped: {.val {dropped}}.")
+    },
+    if (!is.null(primary) && !identical(primary, set)) {
+      c("!" = "The registered primary analysis set is {.val {primary}}.")
     }
   ))
 

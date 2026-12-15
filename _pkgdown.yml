@@ -37,9 +37,11 @@ reference:
 
   - title: Analysis sets
     desc: >
-      Share a bundle together with the analysis sets it offers.
+      Share a bundle together with the analysis sets it offers, and select
+      one of them for analysis.
     contents:
       - share_analysis_sets
+      - select_analysis_set
 
   - title: Personal data
     desc: >

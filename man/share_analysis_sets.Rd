@@ -30,7 +30,7 @@ Records in the provenance of \code{x} the analysis set \code{x} contains, the
 registered primary analysis set of its study and, as deferred exclusions, the
 exclusion rules leading from \code{x} to each more restricted analysis set given
 in \code{...}. Users of the shared bundle then choose an analysis set with
-\code{select_analysis_set()}, which applies the deferred rules exactly as they
+\code{\link[=select_analysis_set]{select_analysis_set()}}, which applies the deferred rules exactly as they
 were applied at import.
 }
 \details{
@@ -53,5 +53,5 @@ built from.
 }
 }
 \seealso{
-\code{\link[=provenance]{provenance()}}, \code{\link[=record_exclusion]{record_exclusion()}}
+\code{\link[=select_analysis_set]{select_analysis_set()}}, \code{\link[=provenance]{provenance()}}, \code{\link[=record_exclusion]{record_exclusion()}}
 }

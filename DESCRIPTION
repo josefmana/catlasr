@@ -39,7 +39,9 @@ Suggests:
     osfr,
     rmarkdown,
     sessioninfo,
-    stringr
+    stringr,
+    testthat (>= 3.0.0)
+Config/testthat/edition: 3
 Remotes:
     visionlabels/jatosR
 Depends: 

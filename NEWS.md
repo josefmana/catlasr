@@ -41,6 +41,17 @@
   from nested bundles of the same import, the rules leading to each more
   restricted analysis set. A new function, so no existing output changes.
 
+  `select_analysis_set()` selects an analysis set of a shared bundle: it
+  applies the deferred exclusion rules up to the chosen set, exactly as they
+  were recorded at import, drops the rest and records the set chosen. Called
+  without `set`, it lists the sets on offer. A new function, so no existing
+  output changes.
+
+* **Tests.**  
+  A `testthat` suite starts (#36) with the analysis sets of the shared data
+  set. Tests on a shared data set are skipped where it is absent, and never
+  compute a blocking index before the registered analysis has run.
+
 # catlasr 0.0.1
 
 First pre-release, tagged `v0.0.1` before data collection of
