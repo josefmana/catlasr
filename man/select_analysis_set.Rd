@@ -15,9 +15,10 @@ Called without \code{set}, the function lists the analysis sets that are on
 offer.}
 }
 \value{
-\code{x} reduced to the selected \code{set} and validated. The rules applied
-are appended to \code{provenance(x)$exclusions} exactly as they were recorded at
-import, \code{analysis_set} names \code{set} and all deferred exclusions are dropped.
+\code{x} reduced to the selected \code{set}, with its provenance validated.
+The rules applied are appended to \code{provenance(x)$exclusions} exactly as
+they were recorded at import. \code{analysis_set} names \code{set} and all deferred
+exclusions are dropped.
 }
 \description{
 A shared bundle comprises its least restricted analysis set, e.g. the Full

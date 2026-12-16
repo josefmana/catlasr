@@ -74,6 +74,29 @@ test_that("sharing the selected sets again restores the shared bundle", {
   expect_identical(extract_trials(rebuilt), extract_trials(shared))
 })
 
+test_that("share_analysis_sets() labels a bundle with any primary set", {
+  shared <- skip_without_shared_data()
+  sets <- offered_sets(shared)
+  x <- suppressMessages(select_analysis_set(shared, sets[[2L]]))
+  x$provenance$analysis_set <- NULL
+  x$provenance$primary_set <- NULL
+
+  labelled <- suppressMessages(share_analysis_sets(
+    x,
+    analysis_set = sets[[2L]],
+    primary_set = sets[[length(sets)]]
+  ))
+
+  expect_identical(provenance(labelled)$analysis_set, sets[[2L]])
+  expect_identical(provenance(labelled)$primary_set, sets[[length(sets)]])
+  expect_null(provenance(labelled)$deferred_exclusions)
+  expect_identical(extract_meta(labelled), extract_meta(x))
+  expect_message(
+    share_analysis_sets(x, analysis_set = sets[[2L]], primary_set = "any"),
+    "labelled"
+  )
+})
+
 test_that("select_analysis_set() refuses what it cannot select", {
   shared <- skip_without_shared_data()
   sets <- offered_sets(shared)

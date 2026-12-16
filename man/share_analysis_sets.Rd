@@ -19,11 +19,15 @@ Leave empty to only label \code{x} with its analysis set and the primary set.}
 current form, e.g. \code{"full"}.}
 
 \item{primary_set}{Character(1). The registered primary analysis set of the
-study: \code{analysis_set} or one of the names in \code{...}.}
+study: \code{analysis_set} or one of the names in \code{...}. When \code{...} is empty,
+i.e., when \code{x} is only labelled, it may name a set not included in \code{x},
+e.g. for a private Learned bundle of a study whose primary set is the
+Naive set.}
 }
 \value{
-\code{x}, validated, with \code{analysis_set}, \code{primary_set} and, if \code{...}
-is not empty, \code{deferred_exclusions} recorded in its provenance.
+\code{x} with \code{analysis_set}, \code{primary_set} and, if \code{...} is not
+empty, \code{deferred_exclusions} recorded in its provenance, which is then
+validated.
 }
 \description{
 Records in the provenance of \code{x} the analysis set \code{x} contains, the

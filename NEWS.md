@@ -22,6 +22,12 @@
     `data-naive.rds`). The bundles are unchanged, except that the collection
     period in their provenance ignores the first record, made before the study
     link was circulated.
+  - `data-raw/fba-allergy-online-02.R` builds the shared data set with
+    `share_analysis_sets()`, labels the four private bundles with their
+    analysis set and the registered primary one (the Naive set), and checks
+    that every analysis set selected from the shared data set reproduces its
+    private bundle in term of participants, stimuli, shared columns and
+    exclusion records. No reported number changes.
 
 * **Provenance.**  
   The provenance validator, run by `build_fba_rawdata()` and
@@ -30,22 +36,27 @@
   unique exclusion rules and analysis sets, deferred participants present in the
   bundle, counted correctly and named by one rule only). The fields are
   documented under `provenance()`. Bundles without these fields, among them
-  every private bundle of `fba-allergy-online-01` and `fba-allergy-online-02`,
-  are validated as before. The change thus does not affect the registered
-  analysis.
+  every private bundle of `fba-allergy-online-01`, are validated as before.
+  The private bundles of `fba-allergy-online-02` carry only `analysis_set` and
+  `primary_set`, the change thus does not affect the registered analysis.
 
 * **Analysis sets.**  
-  `share_analysis_sets()` prepares a bundle for sharing. It records in the
-  provenance of the bundle which analysis set it contains, the registered
-  primary analysis set of its study and, as deferred exclusions copied verbatim
-  from nested bundles of the same import, the rules leading to each more
-  restricted analysis set. A new function, so no existing output changes.
+  - `share_analysis_sets()` prepares a bundle for sharing. It records in the
+    provenance of the bundle which analysis set it contains, the registered
+    primary analysis set of its study and, as deferred exclusions copied
+    verbatim from nested bundles of the same import, the rules leading to each
+    more restricted analysis set. When only labelling a bundle, `primary_set`
+    may name a set the bundle does not contain. A new function, so no existing
+    output changes.
+  - `select_analysis_set()` selects an analysis set of a shared bundle. It
+    applies the deferred exclusion rules up to the chosen set, exactly as they
+    were recorded at import, drops the rest, and records the set chosen. Called
+    without `set`, it lists the sets on offer. A new function, so no existing
+    output changes.
 
-  `select_analysis_set()` selects an analysis set of a shared bundle: it
-  applies the deferred exclusion rules up to the chosen set, exactly as they
-  were recorded at import, drops the rest and records the set chosen. Called
-  without `set`, it lists the sets on offer. A new function, so no existing
-  output changes.
+  Both functions validate only what they change, i.e., the provenance and, for
+  deferred rules, the participants these name, so the warnings already shown
+  when a bundle was built are not repeated.
 
 * **Tests.**  
   A `testthat` suite starts (#36) with the analysis sets of the shared data

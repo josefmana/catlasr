@@ -419,12 +419,24 @@ provenance(fba_naive)
 
 # ---- 9. Save ----------------------------------------------------------------
 
+# Every bundle is labelled by the name of the analysis set it contains and the
+# registered primary analysis set (by CATLAS A1 the Naive set)
+primary_set <- "naive"
+
 bundles <- list(
   imported = fba_imported,
   full = fba_full,
   learned = fba_learned,
   naive = fba_naive
 )
+
+bundles <- imap(bundles, \(bundle, set) {
+  share_analysis_sets(
+    bundle,
+    analysis_set = set,
+    primary_set = primary_set
+  )
+})
 
 for (set in names(bundles)) {
   write_private_rds(
@@ -472,38 +484,58 @@ shared_trial_cols <- c(
   "timed_out"
 )
 
-# The analysis set each deferred rule produces
-deferred_sets <- c(
-  learning_not_reliably_above_chance = "learned",
-  prior_knowledge_reported = "naive"
-)
+# The Learned and Naive sets are offered through their deferred rules, copied
+# verbatim from the private bundles
+fba_allergy_online_02 <-
+  build_fba_rawdata(
+    meta = select(extract_meta(bundles$full), all_of(shared_meta_cols)),
+    stimuli = extract_stimuli(bundles$full),
+    trials = select(extract_trials(bundles$full), all_of(shared_trial_cols)),
+    provenance = provenance(bundles$full)
+  ) |>
+  share_analysis_sets(
+    learned = bundles$learned,
+    naive = bundles$naive,
+    analysis_set = "full",
+    primary_set = primary_set
+  )
 
-rules_applied <- map_chr(provenance(fba_full)$exclusions, "rule")
+print(provenance(fba_allergy_online_02), exclusions = "long")
 
-deferred <- keep(
-  provenance(fba_naive)$exclusions,
-  \(e) !e$rule %in% rules_applied
-)
+# Every analysis set selected from the shared data set must reproduce its
+# private bundle: the same participants, stimuli, shared columns and exclusion
+# records
+for (set in c("full", "learned", "naive")) {
+  selected <- suppressMessages(select_analysis_set(fba_allergy_online_02, set))
+  private <- bundles[[set]]
 
-if (!identical(map_chr(deferred, "rule"), names(deferred_sets))) {
-  cli::cli_abort("The deferred rules must be rules 4 and 5, in this order.")
+  same <- c(
+    meta = identical(
+      extract_meta(selected),
+      select(extract_meta(private), all_of(shared_meta_cols))
+    ),
+    stimuli = identical(extract_stimuli(selected), extract_stimuli(private)),
+    trials = identical(
+      extract_trials(selected),
+      select(extract_trials(private), all_of(shared_trial_cols))
+    ),
+    exclusions = identical(
+      provenance(selected)$exclusions,
+      provenance(private)$exclusions
+    )
+  )
+
+  if (!all(same)) {
+    cli::cli_abort(c(
+            "The shared data set does not reproduce the {.val {set}} set.",
+      "x" = "Different: {.field {names(same)[!same]}}."
+    ))
+  }
 }
 
-fba_allergy_online_02 <- build_fba_rawdata(
-  meta = select(extract_meta(fba_full), all_of(shared_meta_cols)),
-  stimuli = extract_stimuli(fba_full),
-  trials = select(extract_trials(fba_full), all_of(shared_trial_cols)),
-  provenance = provenance(fba_full)
+cli::cli_alert_success(
+  "The shared data set reproduces the Full, Learned and Naive analysis sets."
 )
-
-fba_allergy_online_02$provenance$analysis_set <- "full"
-fba_allergy_online_02$provenance$deferred_exclusions <- map(
-  deferred,
-  \(e) c(e, list(set = deferred_sets[[e$rule]]))
-)
-
-fba_allergy_online_02 <- validate_fba_rawdata(fba_allergy_online_02)
-provenance(fba_allergy_online_02)
 
 if (!test_run) {
   usethis::use_data(

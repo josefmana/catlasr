@@ -86,7 +86,13 @@
 }
 
 
-#' Validate a raw-data bundle with the validator of its class
+#' Validate what a change of analysis set touches
+#'
+#' Sharing a bundle changes only its provenance and selecting an analysis set
+#' removes participants through [record_exclusion()], keeping the components
+#' aligned. Both are therefore checked by the provenance validator and by the
+#' check of the participants named by deferred rules, not by every validator of
+#' the bundle, whose warnings were already shown previously, when it was built.
 #'
 #' @param x A `catlas_rawdata` object.
 #' @param call Environment for error reporting.
@@ -94,12 +100,10 @@
 #' @returns `x` invisibly on success, otherwise an informative error.
 #'
 #' @noRd
-.validate_rawdata_by_class <- function(x, call = rlang::caller_env()) {
-  if (inherits(x, "catlas_fba_rawdata")) {
-    validate_catlas_fba_rawdata(x, call = call)
-  } else {
-    validate_catlas_rawdata(x, call = call)
-  }
+.validate_analysis_set_change <- function(x, call = rlang::caller_env()) {
+  validate_catlas_provenance(provenance(x), call = call)
+  .validate_deferred_ids(x, call = call)
+  invisible(x)
 }
 
 
@@ -156,10 +160,14 @@
 #' @param analysis_set Character(1). The analysis set `x` represents in its
 #'   current form, e.g. `"full"`.
 #' @param primary_set Character(1). The registered primary analysis set of the
-#'   study: `analysis_set` or one of the names in `...`.
+#'   study: `analysis_set` or one of the names in `...`. When `...` is empty,
+#'   i.e., when `x` is only labelled, it may name a set not included in `x`,
+#'   e.g. for a private Learned bundle of a study whose primary set is the
+#'   Naive set.
 #'
-#' @returns `x`, validated, with `analysis_set`, `primary_set` and, if `...`
-#'   is not empty, `deferred_exclusions` recorded in its provenance.
+#' @returns `x` with `analysis_set`, `primary_set` and, if `...` is not
+#'   empty, `deferred_exclusions` recorded in its provenance, which is then
+#'   validated.
 #'
 #' @details
 #' ## Nested bundles
@@ -215,7 +223,7 @@ share_analysis_sets <- function(x, ..., analysis_set, primary_set) {
       "x" = "Received: {.val {on_offer}}."
     ))
   }
-  if (!primary_set %in% on_offer) {
+  if (length(sets) > 0L && !primary_set %in% on_offer) {
     cli::cli_abort(c(
             "`primary_set` must be among the analysis sets on offer.",
       "x" = "Primary set {.val {primary_set}}.",
@@ -245,7 +253,7 @@ share_analysis_sets <- function(x, ..., analysis_set, primary_set) {
   prov$deferred_exclusions <- if (length(deferred) > 0L) deferred
 
   x$provenance <- prov
-  x <- .validate_rawdata_by_class(x)
+  x <- .validate_analysis_set_change(x)
 
   bullets <- vapply(deferred, \(e) {
     cli::format_inline(
@@ -253,9 +261,10 @@ share_analysis_sets <- function(x, ..., analysis_set, primary_set) {
     )
   }, character(1L))
 
+  action <- if (length(bullets) > 0L) "is shared as" else "is labelled as"
   cli::cli_inform(c(
     "v" = paste(
-      "{.val {prov$study}} is shared as the {.val {analysis_set}} set",
+      "{.val {prov$study}} {action} the {.val {analysis_set}} set",
       "({nrow(x$meta)} participant{?s}), with {.val {primary_set}} as the",
       "primary analysis set."
     ),
@@ -264,8 +273,6 @@ share_analysis_sets <- function(x, ..., analysis_set, primary_set) {
         "i" = "Deferred exclusion rules, in the order applied:",
         rlang::set_names(bullets, rep("*", length(bullets)))
       )
-    } else {
-      c("i" = "No analysis set deferred.")
     }
   ))
 
@@ -288,9 +295,10 @@ share_analysis_sets <- function(x, ..., analysis_set, primary_set) {
 #'   Called without `set`, the function lists the analysis sets that are on
 #'   offer.
 #'
-#' @returns `x` reduced to the selected `set` and validated. The rules applied
-#'   are appended to `provenance(x)$exclusions` exactly as they were recorded at
-#'   import, `analysis_set` names `set` and all deferred exclusions are dropped.
+#' @returns `x` reduced to the selected `set`, with its provenance validated.
+#'   The rules applied are appended to `provenance(x)$exclusions` exactly as
+#'   they were recorded at import. `analysis_set` names `set` and all deferred
+#'   exclusions are dropped.
 #'
 #' @details
 #' Selecting the analysis set the bundle currently holds (i.e., its
@@ -367,7 +375,7 @@ select_analysis_set <- function(x, set) {
     x$provenance$exclusions[[last]]$applied_at <- e$applied_at
   }
   x$provenance$analysis_set <- set
-  x <- .validate_rawdata_by_class(x)
+  x <- .validate_analysis_set_change(x)
 
   applied <- vapply(deferred_exclusions[seq_len(k)], \(e) {
     cli::format_inline(
