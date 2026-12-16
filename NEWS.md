@@ -71,7 +71,11 @@
 * **Tests.**  
   A `testthat` suite starts (#36) with the analysis sets of the shared data
   set. Tests on a shared data set are skipped where it is absent, and never
-  compute a blocking index before the registered analysis has run.
+  compute a blocking index before the registered analysis has run. Every
+  data set the package ships must name its analysis set and the primary set
+  of its study, record its deferred exclusions in the format compatible with
+  `share_analysis_sets()`, pass validation and survive selecting each set
+  and sharing them again unchanged.
 
 # catlasr 0.0.1
 
