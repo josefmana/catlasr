@@ -87,6 +87,13 @@
 #' were left out of the denominators, unless manually silenced
 #' (`silence = TRUE`).
 #'
+#' ## Analysis sets
+#'
+#' A data bundle that contains deferred exclusion rules, e.g. a shared data set,
+#' is refused until an analysis set is chosen with [select_analysis_set()]. A
+#' bundle labelled with an analysis set other than the registered primary set of
+#' its study fires a warning, once per session for each set.
+#'
 #' @seealso [aggregate_learning()], [plot_learning()]
 #'
 #' @export
@@ -94,6 +101,7 @@ score_learning <- function(x, silence = FALSE) {
   if (!is_catlas_rawdata(x)) {
     cli::cli_abort("`x` must be a {.cls catlas_rawdata} object.")
   }
+  .check_analysis_set(x)
 
   if (!rlang::is_bool(silence)) {
     cli::cli_abort("`silence` must be `TRUE` or `FALSE`.")

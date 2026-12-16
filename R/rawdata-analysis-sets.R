@@ -403,3 +403,58 @@ select_analysis_set <- function(x, set) {
 
   x
 }
+
+
+#' Refuse a data bundle containing deferred exclusions and flag a secondary set
+#'
+#' Called at the start of every function that takes a raw-data bundle. A bundle
+#' that still contains deferred exclusion rules, e.g. a shared data set, is
+#' refused until an analysis set is chosen via [select_analysis_set()]. With
+#' `secondary = TRUE`, a bundle with an `analysis_set` other than the registered
+#' `primary_set` of its study results into a warning. Warnings happen once per
+#' session for each study and data set.
+#'
+#' @param x A `catlas_rawdata` object.
+#' @param secondary Logical(1). Warn about an analysis set that is not the
+#'   primary one?
+#' @param call Environment for error reporting.
+#'
+#' @returns `x` invisibly, unless it holds deferred exclusions.
+#'
+#' @noRd
+.check_analysis_set <- function(
+    x,
+    secondary = TRUE,
+    call = rlang::caller_env()
+) {
+  prov <- provenance(x)
+
+  if (length(prov[["deferred_exclusions"]]) > 0L) {
+    cli::cli_abort(c(
+            "The data bundle still contains deferred exclusion rules.",
+      "i" = "Choose an analysis set with {.fn select_analysis_set} first.",
+      .sets_on_offer(x)
+    ), call = call)
+  }
+
+  set <- prov[["analysis_set"]]
+  primary_set <- prov[["primary_set"]]
+  identical_sets <- identical(set, primary_set)
+  if (secondary && !is.null(set) && !is.null(primary_set) && !identical_sets) {
+    cli::cli_warn(
+      c(
+        "The {.val {set}} set is not the primary analysis set.",
+        "i" = paste(
+          "The registered primary analysis set of {.val {prov$study}} is",
+          "{.val {primary_set}}; results from the {.val {set}} set are",
+          "secondary."
+        )
+      ),
+      .frequency = "once",
+      .frequency_id = paste("catlasr_secondary_set", prov$study, set),
+      call = call
+    )
+  }
+
+  invisible(x)
+}

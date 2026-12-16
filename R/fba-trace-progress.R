@@ -46,6 +46,11 @@
 #' Every call summarises the progress and states what the time columns
 #' measure, unless silenced (`silence = TRUE`).
 #'
+#' ## Analysis sets
+#'
+#' A data bundle that contains deferred exclusion rules, e.g. a shared data set,
+#' is refused until an analysis set is chosen with [select_analysis_set()].
+#'
 #' @seealso [record_exclusion()], [score_learning()]
 #'
 #' @export
@@ -53,6 +58,7 @@ trace_progress <- function(x, silence = FALSE) {
   if (!is_catlas_rawdata(x)) {
     cli::cli_abort("`x` must be a {.cls catlas_rawdata} object.")
   }
+  .check_analysis_set(x, secondary = FALSE)
 
   if (!rlang::is_bool(silence)) {
     cli::cli_abort("`silence` must be `TRUE` or `FALSE`.")

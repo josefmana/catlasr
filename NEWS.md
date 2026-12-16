@@ -58,6 +58,16 @@
   deferred rules, the participants these name, so the warnings already shown
   when a bundle was built are not repeated.
 
+* **Analysis-set gates.**  
+  `score_learning()`, `score_blocking()`, `trace_progress()` and
+  `record_exclusion()` refuse a data bundle that still contains deferred
+  exclusion rules and point to `select_analysis_set()` as a solution. The two
+  scoring functions also warn, once per session for each set, when a bundle
+  states an analysis set other than the registered primary one. These frozen
+  functions change no number: the private bundles do not contain any deferred
+  rules and the Naive set does not raise any warning, so the registered analysis
+  is not affected.
+
 * **Tests.**  
   A `testthat` suite starts (#36) with the analysis sets of the shared data
   set. Tests on a shared data set are skipped where it is absent, and never

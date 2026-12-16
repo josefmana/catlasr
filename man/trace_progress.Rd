@@ -55,6 +55,12 @@ where the excluded participants stopped.
 Every call summarises the progress and states what the time columns
 measure, unless silenced (\code{silence = TRUE}).
 }
+
+\subsection{Analysis sets}{
+
+A data bundle that contains deferred exclusion rules, e.g. a shared data set,
+is refused until an analysis set is chosen with \code{\link[=select_analysis_set]{select_analysis_set()}}.
+}
 }
 \seealso{
 \code{\link[=record_exclusion]{record_exclusion()}}, \code{\link[=score_learning]{score_learning()}}

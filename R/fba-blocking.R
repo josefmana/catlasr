@@ -278,15 +278,22 @@
 #' Every call states what was scored, how the sign is defined, the confidence
 #' scale, and how many trials timed out, unless silenced (`silence = TRUE`).
 #'
+#' ## Analysis sets
+#'
+#' A data bundle that contains deferred exclusion rules, e.g. a shared data set,
+#' is refused until an analysis set is chosen with [select_analysis_set()]. A
+#' bundle labelled with an analysis set other than the registered primary set of
+#' its study fires a warning, once per session for each set.
+#'
 #' @references
 #' Beesley, T., & Le Pelley, M. E. (2011). The influence of blocking on overt
 #'   attention and associability in human learning. *Journal of Experimental
-#'   Psychology: Animal Behavior Processes, 37*(1), 114-120.
+#'   Psychology: Animal Behavior Processes, 37*(1), 114--120.
 #'   \doi{10.1037/a0019526}
 #'
 #' Don, H. J., & Livesey, E. J. (2018). Is the blocking effect sensitive to
 #'   causal model? It depends how you ask. In *Proceedings of the 40th Annual
-#'   Meeting of the Cognitive Science Society* (pp. 1633-1638).
+#'   Meeting of the Cognitive Science Society* (pp. 1633--1638).
 #'
 #' Gluck, M. A., & Bower, G. H. (1988). From conditioning to category learning:
 #'   An adaptive network model. *Journal of Experimental Psychology: General,
@@ -299,6 +306,7 @@ score_blocking <- function(x, silence = FALSE) {
   if (!is_catlas_rawdata(x)) {
     cli::cli_abort("`x` must be a {.cls catlas_rawdata} object.")
   }
+  .check_analysis_set(x)
 
   if (!rlang::is_bool(silence)) {
     cli::cli_abort("`silence` must be `TRUE` or `FALSE`.")

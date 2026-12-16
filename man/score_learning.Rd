@@ -55,6 +55,14 @@ Every call states which stages were scored and how many timed-out trials
 were left out of the denominators, unless manually silenced
 (\code{silence = TRUE}).
 }
+
+\subsection{Analysis sets}{
+
+A data bundle that contains deferred exclusion rules, e.g. a shared data set,
+is refused until an analysis set is chosen with \code{\link[=select_analysis_set]{select_analysis_set()}}. A
+bundle labelled with an analysis set other than the registered primary set of
+its study fires a warning, once per session for each set.
+}
 }
 \seealso{
 \code{\link[=aggregate_learning]{aggregate_learning()}}, \code{\link[=plot_learning]{plot_learning()}}

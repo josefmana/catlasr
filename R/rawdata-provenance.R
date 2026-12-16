@@ -754,6 +754,11 @@ provenance.catlas_rawdata <- function(x, ...) {
 #' adjectives. For instance, do not write `"excluded for inattention"` but
 #' `"fewere than 200 experiment trials recorded"`.
 #'
+#' ## Analysis sets
+#'
+#' A data bundle that contains deferred exclusion rules, e.g. a shared data set,
+#' is refused until an analysis set is chosen with [select_analysis_set()].
+#'
 #' @seealso [provenance()]
 #'
 #' @export
@@ -761,6 +766,7 @@ record_exclusion <- function(x, rule, description, ids) {
   if (!is_catlas_rawdata(x)) {
     cli::cli_abort("`x` must be a {.cls catlas_rawdata} object.")
   }
+  .check_analysis_set(x, secondary = FALSE)
   stopifnot(is.character(rule), length(rule) == 1L)
   stopifnot(is.character(description), length(description) == 1L)
 

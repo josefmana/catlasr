@@ -34,6 +34,12 @@ pre-registration verbatim. Consequently, provide clear thresholds, not vague
 adjectives. For instance, do not write \code{"excluded for inattention"} but
 \code{"fewere than 200 experiment trials recorded"}.
 }
+
+\subsection{Analysis sets}{
+
+A data bundle that contains deferred exclusion rules, e.g. a shared data set,
+is refused until an analysis set is chosen with \code{\link[=select_analysis_set]{select_analysis_set()}}.
+}
 }
 \seealso{
 \code{\link[=provenance]{provenance()}}
