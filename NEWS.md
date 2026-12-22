@@ -68,6 +68,14 @@
   rules and the Naive set does not raise any warning, so the registered analysis
   is not affected.
 
+* **Data.**  
+  The package ships `fba_allergy_online_02`, the shared data set of the
+  pre-registered replication, built by `data-raw/fba-allergy-online-02.R` from
+  the final import of 22nd December 2026. It contains the Full sample (151
+  participants) and offers the Learned (109) and Naive (102) sets through
+  deferred exclusions, selected with `select_analysis_set()`. It is a new data
+  set, so no existing output changes.
+
 * **Tests.**  
   A `testthat` suite starts (#36) with the analysis sets of the shared data
   set. Tests on a shared data set are skipped where it is absent, and never

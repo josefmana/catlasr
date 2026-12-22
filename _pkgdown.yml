@@ -43,6 +43,12 @@ reference:
       - share_analysis_sets
       - select_analysis_set
 
+  - title: Data sets
+    desc: >
+      Shared data sets of the studies, each with the analysis sets it offers.
+    contents:
+      - fba_allergy_online_02
+
   - title: Personal data
     desc: >
       Keep personal data in a private folder outside every repository, replace

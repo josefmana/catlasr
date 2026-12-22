@@ -47,3 +47,4 @@ Remotes:
 Depends: 
     R (>= 4.3)
 VignetteBuilder: knitr
+LazyData: true
